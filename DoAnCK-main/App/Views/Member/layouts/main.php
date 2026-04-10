@@ -85,9 +85,10 @@
                 <li class="nav-item"><a class="nav-link" href="index.php?controller=home&action=movies">
                     <i class="fas fa-film me-1"></i>Tin phim</a></li>
                 <li class="nav-item"><a class="nav-link" href="#">Phim</a></li>
+                <li class="nav-item"><a class="nav-link" href="index.php?controller=home&action=actors">
+                    <i class="fas fa-users me-1"></i>Tin Sao</a></li>
                 <li class="nav-item"><a class="nav-link" href="index.php?controller=actor">
                     <i class="fas fa-users me-1"></i>Diễn viên</a></li>
-                <li class="nav-item"><a class="nav-link" href="#">Drama hot</a></li>
             </ul>
 
             <!-- Search Form -->

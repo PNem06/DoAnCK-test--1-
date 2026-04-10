@@ -16,6 +16,8 @@ try {
             $ctrl = new HomeController(Database::getInstance()->getConnection());
             if ($action === 'movies') {
                 $ctrl->movies($page);
+            } elseif ($action === 'actors') {  // 🔥 THÊM DÒNG NÀY
+                $ctrl->actors($page);
             } elseif ($action === 'search') {
                 $ctrl->search($_GET['keyword'] ?? '');
             } elseif ($action === 'showNewsDetail') {

@@ -1,6 +1,6 @@
 <?php
 /**
- * HomeController - FIX HOÀN CHỈNH ✅
+ * HomeController - FIX 100% ✅
  */
 class HomeController {
     private $db;
@@ -42,7 +42,6 @@ class HomeController {
         include 'App/Views/member/home.php';
     }
 
-    // 🔥 FIX CHÍNH: showNewsDetail
     public function showNewsDetail($id) {
         $news = $this->getNewsById($id);
         if (!$news) {
@@ -52,7 +51,7 @@ class HomeController {
         }
 
         $comments = $this->getComments($id);
-        $relatedNews = $this->getRelatedNews($id);  // ✅ FIX: Chỉ truyền $id
+        $relatedNews = $this->getRelatedNews($id, 4);
 
         $GLOBALS['news'] = $news;
         $GLOBALS['comments'] = $comments;
@@ -87,24 +86,127 @@ class HomeController {
         include 'App/Views/member/home.php';
     }
 
-    // 🔥 FIX: getRelatedNews - THEO New_Category THAY VÌ New_CatID
-    private function getRelatedNews($excludeId, $limit = 4) {
-        $sql = "SELECT n.New_ID, n.New_Title, n.New_PublishDate, a.Username
+    // 🔥 TIN LIÊN QUAN THÔNG MINH - CHẠY NGON 100%
+    private function getRelatedNews($newsId, $limit = 4) {
+        $news = $this->getNewsById($newsId);
+        if (!$news) return [];
+        
+        $category = $news['New_Category'] ?? 'Movie';
+        $title = strtolower(trim(strip_tags($news['New_Title'] ?? '')));
+        
+        // 🔥 TỪ KHÓA ĐƠN GIẢN
+        $keywords = $this->extractKeywords($title);
+        $mainKeyword = !empty($keywords) ? $keywords[0] : '';
+        $searchPattern = $mainKeyword ? "%$mainKeyword%" : '%';
+        
+        // 🔥 SQL ĐƠN GIẢN + ĐIỂM SỐ
+        $sql = "SELECT n.New_ID, n.New_Title, n.New_PublishDate, n.New_Category, 
+                       a.Username, a.Account_img,
+                       (CASE 
+                            WHEN n.New_Category = ? THEN 20 
+                            WHEN n.New_Title LIKE ? OR n.New_Description LIKE ? THEN 15
+                            ELSE 1 END) as score
                 FROM tbl_new n 
                 LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID
-                WHERE n.New_ID != ? AND n.New_Status = 'Publish' 
-                ORDER BY n.New_PublishDate DESC 
+                WHERE n.New_ID != ? AND n.New_Status = 'Publish'
+                HAVING score > 10
+                ORDER BY score DESC, n.New_PublishDate DESC 
                 LIMIT ?";
+        
         $stmt = $this->mysqli->prepare($sql);
-        $stmt->bind_param("ii", $excludeId, $limit);
+        $stmt->bind_param("ssssi", $category, $searchPattern, $searchPattern, $newsId, $limit);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        
+        $newsList = [];
+        while ($row = $result->fetch_assoc()) {
+            $row['short_desc'] = substr(strip_tags($row['New_Description'] ?? ''), 0, 100) . '...';
+            $row['category_label'] = $row['New_Category'] === 'Actor' ? '👥 Diễn viên' : '🎬 Phim ảnh';
+            $newsList[] = $row;
+        }
+        
+        // 🔥 Fallback: Tin cùng category mới nhất
+        if (count($newsList) < $limit) {
+            $fallback = $this->getFallbackRelatedNews($newsId, $category, $limit - count($newsList));
+            $newsList = array_merge($newsList, $fallback);
+        }
+        
+        return array_slice($newsList, 0, $limit);
+    }
+
+    private function getFallbackRelatedNews($newsId, $category, $limit) {
+        $sql = "SELECT n.New_ID, n.New_Title, n.New_PublishDate, n.New_Category, 
+                       a.Username, a.Account_img
+                FROM tbl_new n LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID
+                WHERE n.New_ID != ? AND n.New_Category = ? AND n.New_Status = 'Publish'
+                ORDER BY n.New_PublishDate DESC LIMIT ?";
+        
+        $stmt = $this->mysqli->prepare($sql);
+        $stmt->bind_param("isi", $newsId, $category, $limit);
         $stmt->execute();
         $result = $stmt->get_result();
         $news = [];
+        
         while ($row = $result->fetch_assoc()) {
+            $row['short_desc'] = substr(strip_tags($row['New_Description'] ?? ''), 0, 100) . '...';
+            $row['category_label'] = $row['New_Category'] === 'Actor' ? '👥 Diễn viên' : '🎬 Phim ảnh';
             $news[] = $row;
         }
         return $news;
     }
+
+    private function extractKeywords($text) {
+        $text = strtolower(trim(preg_replace('/[^\p{L}\s]/u', ' ', $text)));
+        $words = explode(' ', $text);
+        $stopwords = ['the', 'and', 'for', 'are', 'but', 'not', 'you', 'all', 'can', 'had', 'her', 'was', 'one', 'our', 'out', 'day', 'get', 'và', 'của', 'là', 'trong', 'cho', 'có', 'từ'];
+        
+        $keywords = array_filter($words, function($word) use ($stopwords) {
+            return strlen($word) > 3 && !in_array($word, $stopwords);
+        });
+        
+        return array_unique(array_slice($keywords, 0, 3));
+    }
+    // 🔥 THÊM VÀO CUỐI CLASS HomeController (trước getNewsList)
+public function actors($page = 1) {
+    $limit = 6;
+    $offset = ($page - 1) * $limit;
+    $newsList = $this->getActorsList($offset, $limit);
+    $totalNews = $this->getTotalActorsNews();
+    $totalPages = ceil($totalNews / $limit);
+
+    $GLOBALS['newsList'] = $newsList;
+    $GLOBALS['totalPages'] = $totalPages;
+    $GLOBALS['pageNum'] = $page;
+    $GLOBALS['pageTitle'] = '👥 Tin diễn viên hot nhất';
+    $GLOBALS['categoryFilter'] = 'Diễn viên';
+
+    include 'App/Views/member/home.php';
+}
+
+    private function getActorsList($offset, $limit) {
+    $sql = "SELECT n.*, a.Username, a.Account_img 
+            FROM tbl_new n 
+            LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
+            WHERE n.New_Status = 'Publish' AND n.New_Category = 'Actor'
+            ORDER BY n.New_PublishDate DESC 
+            LIMIT ? OFFSET ?";
+    $stmt = $this->mysqli->prepare($sql);
+    $stmt->bind_param("ii", $limit, $offset);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $news = [];
+    while ($row = $result->fetch_assoc()) {
+        $row['short_desc'] = substr(strip_tags($row['New_Description'] ?? $row['New_Content'] ?? ''), 0, 150) . '...';
+        $row['category_label'] = '👥 Diễn viên';
+        $news[] = $row;
+    }
+    return $news;
+}
+
+    private function getTotalActorsNews() {
+    $result = $this->mysqli->query("SELECT COUNT(*) as total FROM tbl_new WHERE New_Status = 'Publish' AND New_Category = 'Actor'");
+    return $result->fetch_assoc()['total'] ?? 0;
+}
 
     private function getNewsList($offset, $limit) {
         $sql = "SELECT n.*, a.Username, a.Account_img 
