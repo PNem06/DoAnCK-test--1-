@@ -21,8 +21,6 @@ if (!$news) {
                     </div>
                 </header>
 
-
-                <!-- Featured Image -->
                 <?php if (!empty($news['New_Img'])): ?>
                 <div class="text-center mb-5">
                     <img src="uploads/<?= htmlspecialchars($news['New_Img']) ?>"
@@ -32,8 +30,6 @@ if (!$news) {
                 </div>
                 <?php endif; ?>
 
-
-                <!-- Content -->
                 <div class="news-content fs-5 lh-lg" style="line-height: 1.8; color: #333;">
                     <?= nl2br($news['New_Content']) ?>
                 </div>
@@ -41,30 +37,22 @@ if (!$news) {
         </div>
     </div>
 
-
     <!-- Comments Section -->
     <div class="row justify-content-center mb-5">
         <div class="col-lg-10 col-xl-8">
             <div class="card shadow-lg border-0">
-                <!-- THAY ĐỔI PHẦN NÀY -->
-                <div class="card-header py-4 px-5" style="
-                    background: linear-gradient(135deg, #495057 0%, #6c757d 100%) !important;
-                    color: white !important;
-                    border-bottom: 3px solid rgba(255,255,255,0.3) !important;
-                                        ">
+                <div class="card-header py-4 px-5" style="background: linear-gradient(135deg, #495057 0%, #6c757d 100%) !important; color: white !important; border-bottom: 3px solid rgba(255,255,255,0.3) !important;">
                     <h3 class="mb-0 fw-bold text-white fs-2" style="text-shadow: 0 2px 4px rgba(0,0,0,0.5) !important;">
                         <i class="fas fa-comments me-3"></i>
                         Bình luận <span class="badge bg-white text-dark ms-2 px-3 py-2 fs-6 fw-bold shadow-sm"><?= count($comments) ?></span>
                     </h3>
                 </div>
                
-                <!-- Add Comment Form -->
                 <?php if (isset($_SESSION['user_obj'])): ?>
                 <div class="card-body border-bottom p-4">
                     <form id="commentForm" class="row g-3">
                         <div class="col-10">
-                            <textarea class="form-control" id="commentContent" rows="3"
-                                      placeholder="Chia sẻ suy nghĩ của bạn... (Ctrl+Enter để gửi)"></textarea>
+                            <textarea class="form-control" id="commentContent" rows="3" placeholder="Chia sẻ suy nghĩ của bạn... (Ctrl+Enter để gửi)"></textarea>
                         </div>
                         <div class="col-2">
                             <button type="submit" class="btn btn-primary w-100 h-100">
@@ -82,8 +70,7 @@ if (!$news) {
                 </div>
                 <?php endif; ?>
 
-
-                <!-- Comments List -->
+                <!-- 🔥 FIX CHÍNH - DÒNG 106 -->
                 <div class="card-body p-0" style="max-height: 500px; overflow-y: auto;">
                     <?php if (empty($comments)): ?>
                     <div class="text-center py-5 text-muted">
@@ -103,7 +90,8 @@ if (!$news) {
                                         <h6 class="fw-bold mb-1 text-truncate"><?= htmlspecialchars($comment['Username']) ?></h6>
                                         <small class="text-muted"><?= date('H:i d/m', strtotime($comment['Comment_Date'])) ?></small>
                                     </div>
-                                    <p class="mb-0 lh-sm"><?= nl2br(htmlspecialchars($comment['Comment_Content'])) ?></p>
+                                    <!-- 🔥 THAY ĐỔI TỪ Comment_Content → Comment_Data -->
+                                    <p class="mb-0 lh-sm"><?= nl2br(htmlspecialchars($comment['Comment_Data'] ?? '')) ?></p>
                                 </div>
                             </div>
                         </div>
@@ -113,7 +101,6 @@ if (!$news) {
             </div>
         </div>
     </div>
-
 
     <!-- Related News -->
     <?php if (!empty($relatedNews)): ?>
@@ -143,7 +130,6 @@ if (!$news) {
     <?php endif; ?>
 </div>
 
-
 <style>
 .bg-gradient { background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%) !important; }
 .hover-bg-light:hover { background-color: #f8f9fa !important; }
@@ -151,4 +137,3 @@ if (!$news) {
 .hover-shadow:hover { transform: translateY(-5px); box-shadow: 0 20px 40px rgba(0,0,0,0.15) !important; }
 .bg-gradient-light { background: linear-gradient(135deg, #ffffff 0%, #f1f3f4 100%) !important; }
 </style>
-

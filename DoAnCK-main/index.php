@@ -14,7 +14,9 @@ try {
         case 'home':
             require_once 'App/Controllers/PNem06/HomeController.php';
             $ctrl = new HomeController(Database::getInstance()->getConnection());
-            if ($action === 'search') {
+            if ($action === 'movies') {
+                $ctrl->movies($page);
+            } elseif ($action === 'search') {
                 $ctrl->search($_GET['keyword'] ?? '');
             } elseif ($action === 'showNewsDetail') {
                 $ctrl->showNewsDetail($id);
@@ -34,7 +36,7 @@ try {
             break;
             
         case 'news':
-            require_once 'App/Controllers/TNhu2006/NewsController.php'; // ✅ ĐÚNG
+            require_once 'App/Controllers/TNhu2006/NewsController.php';
             $ctrl = new NewsController();
             if ($action === 'showDetail' && $id) {
                 $ctrl->showDetail($id);
