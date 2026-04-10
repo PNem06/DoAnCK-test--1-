@@ -56,12 +56,18 @@ $totalNews = isset($GLOBALS['totalNews']) ? $GLOBALS['totalNews'] : (count($news
                         <?php endif; ?>
                     </div>
                 </div>
+                <!-- TRƯỚC short_content -->
+                    <span class="badge bg-<?= $news['New_Category'] === 'Actor' ? 'info' : 'warning' ?> mb-2">
+                    <?= $news['category_label'] ?? ($news['New_Category'] === 'Actor' ? '👥 Diễn viên' : '🎬 Phim ảnh') ?>
+                    </span>
+                    <p><?= $news['short_desc'] ?? $news['short_content'] ?></p>
 
                 <!-- Content -->
                 <div class="card-body p-4 pb-3">
                     <h5 class="card-title mb-3 lh-sm">
-                        <a href="index.php?controller=home&action=showNewsDetail&id=<?= $news['New_ID'] ?>" 
-                           class="text-decoration-none text-dark fw-bold hover-primary fs-5">
+                        <!-- ✅ THAY ĐỔI LINK NÀY -->
+                        <a href="index.php?controller=news&action=showDetail&id=<?= $news['New_ID'] ?>" 
+                        class="text-decoration-none text-dark fw-bold hover-primary fs-5">
                             <?= htmlspecialchars($news['New_Title']) ?>
                         </a>
                     </h5>

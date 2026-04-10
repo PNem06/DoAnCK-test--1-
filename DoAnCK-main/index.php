@@ -23,13 +23,23 @@ try {
             }
             break;
             
-        case 'actor':  // ✅ THÊM CASE NÀY
+        case 'actor':
             require_once 'App/Controllers/PNem06/ActorController.php';
             $ctrl = new ActorController();
             if ($action === 'showProfile' && $id) {
                 $ctrl->showProfile($id);
             } else {
                 $ctrl->index($page);
+            }
+            break;
+            
+        case 'news':
+            require_once 'App/Controllers/TNhu2006/NewsController.php'; // ✅ ĐÚNG
+            $ctrl = new NewsController();
+            if ($action === 'showDetail' && $id) {
+                $ctrl->showDetail($id);
+            } else {
+                $ctrl->index();
             }
             break;
             

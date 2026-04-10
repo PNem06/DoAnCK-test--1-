@@ -45,54 +45,61 @@ class HomeController {
     }
 
     public function search($keyword) {
-        $keyword = "%$keyword%";
-        $sql = "SELECT n.*, a.Username 
-                FROM tbl_new n 
-                LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
-                WHERE n.New_Status = 1 AND (n.New_Title LIKE ? OR n.New_Content LIKE ?)
-                ORDER BY n.New_PublishDate DESC";
-        
-        $stmt = $this->mysqli->prepare($sql);
-        $stmt->bind_param("ss", $keyword, $keyword);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        
-        $GLOBALS['newsList'] = [];
-        while ($row = $result->fetch_assoc()) {
-            $row['short_content'] = $this->shortenText($row['New_Content'], 150);
-            $GLOBALS['newsList'][] = $row;
-        }
-        
-        $GLOBALS['searchKeyword'] = $_GET['keyword'] ?? '';
-        include 'App/Views/member/home.php';
+    $keyword = "%$keyword%";
+    $sql = "SELECT n.*, a.Username 
+            FROM tbl_new n 
+            LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
+            WHERE n.New_Status = 'Publish' 
+            AND (n.New_Title LIKE ? OR n.New_Description LIKE ? OR n.New_Content LIKE ?)
+            ORDER BY n.New_PublishDate DESC";
+    
+    $stmt = $this->mysqli->prepare($sql);
+    $stmt->bind_param("sss", $keyword, $keyword, $keyword);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    
+    $GLOBALS['newsList'] = [];
+    while ($row = $result->fetch_assoc()) {
+        $row['short_desc'] = substr(strip_tags($row['New_Description'] ?? $row['New_Content'] ?? ''), 0, 150) . '...';
+        $GLOBALS['newsList'][] = $row;
     }
+    
+    $GLOBALS['searchKeyword'] = $_GET['keyword'] ?? '';
+    $GLOBALS['pageTitle'] = 'Tìm kiếm: ' . ($_GET['keyword'] ?? '');
+    include 'App/Views/member/home.php';
+}
 
     // Private methods
     private function getNewsList($offset, $limit) {
-        $sql = "SELECT n.*, a.Username, a.Account_img 
-                FROM tbl_new n LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
-                WHERE n.New_Status = 1 ORDER BY n.New_PublishDate DESC LIMIT ? OFFSET ?";
-        $stmt = $this->mysqli->prepare($sql);
-        $stmt->bind_param("ii", $limit, $offset);
-        $stmt->execute();
-        $result = $stmt->get_result();
-        $news = [];
-        while ($row = $result->fetch_assoc()) {
-            $row['short_content'] = $this->shortenText($row['New_Content'], 150);
-            $news[] = $row;
-        }
-        return $news;
+    $sql = "SELECT n.*, a.Username, a.Account_img 
+            FROM tbl_new n 
+            LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
+            WHERE n.New_Status = 'Publish' 
+            ORDER BY n.New_PublishDate DESC 
+            LIMIT ? OFFSET ?";
+    $stmt = $this->mysqli->prepare($sql);
+    $stmt->bind_param("ii", $limit, $offset);
+    $stmt->execute();
+    $result = $stmt->get_result();
+    $news = [];
+    while ($row = $result->fetch_assoc()) {
+        $row['short_desc'] = substr(strip_tags($row['New_Description'] ?? $row['New_Content'] ?? ''), 0, 150) . '...';
+        $row['category_label'] = $row['New_Category'] === 'Actor' ? 'Diễn viên' : 'Phim ảnh';
+        $news[] = $row;
     }
+    return $news;
+}
 
     private function getTotalNews() {
-        $result = $this->mysqli->query("SELECT COUNT(*) as total FROM tbl_new WHERE New_Status = 1");
-        return $result->fetch_assoc()['total'] ?? 0;
+    // ✅ FIX: New_Status = 'Publish' thay vì 1
+    $result = $this->mysqli->query("SELECT COUNT(*) as total FROM tbl_new WHERE New_Status = 'Publish'");
+    return $result->fetch_assoc()['total'] ?? 0;
     }
 
     private function getNewsById($id) {
         $sql = "SELECT n.*, a.Username, a.Account_img 
                 FROM tbl_new n LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
-                WHERE n.New_ID = ? AND n.New_Status = 1";
+                WHERE n.New_ID = ? AND n.New_Status = 'Publish'";
         $stmt = $this->mysqli->prepare($sql);
         $stmt->bind_param("i", $id);
         $stmt->execute();

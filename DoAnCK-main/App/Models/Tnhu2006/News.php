@@ -89,5 +89,20 @@ class News {
 
         return $stmt->execute();
     }
+    public function getByCategory($category) {
+    $sql = "SELECT * FROM tbl_new WHERE New_Category = ? AND New_Status = 'Publish' ORDER BY New_PublishDate DESC";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bind_param("s", $category);
+    $stmt->execute();
+    return $stmt->get_result();
+}
+    // ✅ THÊM VÀO News.php
+    public function getById($id) {
+    $sql = "SELECT * FROM tbl_new WHERE New_ID = ? AND New_Status = 'Publish'";
+    $stmt = $this->conn->prepare($sql);
+    $stmt->bind_param("i", $id);
+    $stmt->execute();
+    return $stmt->get_result()->fetch_assoc();
+}
 }
 ?>

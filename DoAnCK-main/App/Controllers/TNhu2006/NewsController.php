@@ -1,91 +1,102 @@
 <?php
-require_once __DIR__ . '/../Models/News.php';
-require_once __DIR__ . '/../Models/Comment.php';
-require_once __DIR__ . '/../Config/database.php';
+// ✅ ĐƯỜNG DẪN CHÍNH XÁC TỪ TNhu2006
+require_once __DIR__ . '/../../../Config/database.php';
+require_once __DIR__ . '/../../Models/TNhu2006/News.php';
+require_once __DIR__ . '/../../Models/TNhu2006/Comment.php';
 
 class NewsController {
-    private $newsModel;
-    private $commentModel;
+    private $mysqli;
     
     public function __construct() {
-        $db = Database::getInstance()->getConnection();
-        // Chuyển PDO sang mysqli cho Comment và News Model
-        $mysqli = $this->convertPdoToMysqli();
-        $this->newsModel = new News($mysqli);
-        $this->commentModel = new Comment($mysqli);
+        $this->mysqli = Database::getInstance()->getMysqliConnection();
     }
     
-    /**
-     * Hiển thị danh sách bài báo điện ảnh
-     */
     public function index() {
-        // Lấy danh sách bài báo
-        $result = $this->newsModel->getAll();
-        $newsList = [];
+        $sql = "SELECT n.*, a.Username, a.Account_img 
+                FROM tbl_new n 
+                LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
+                WHERE n.New_Status = 'Publish' 
+                ORDER BY n.New_PublishDate DESC 
+                LIMIT 12";
+        $result = $this->mysqli->query($sql);
+        
+        $GLOBALS['newsList'] = [];
         while ($row = $result->fetch_assoc()) {
-            $newsList[] = $row;
+            $row['short_content'] = substr(strip_tags($row['New_Content'] ?? ''), 0, 120) . '...';
+            $row['short_desc'] = substr(strip_tags($row['New_Description'] ?? $row['New_Content'] ?? ''), 0, 150) . '...';
+            $row['category_label'] = $row['New_Category'] === 'Actor' ? '👥 Diễn viên' : '🎬 Phim ảnh';
+            $GLOBALS['newsList'][] = $row;
         }
+        $GLOBALS['pageTitle'] = 'Tin tức điện ảnh';
+        $GLOBALS['totalPages'] = 1;
+        $GLOBALS['pageNum'] = 1;
         
-        include_once __DIR__ . '/../Views/news/index.php';
+        include __DIR__ . '/../../../App/Views/member/home.php'; // ✅ DÙNG home.php
     }
     
-    /**
-     * Hiển thị chi tiết bài báo theo ID
-     * @param int $news_id
-     */
     public function showDetail($news_id) {
-        // Lấy thông tin bài báo
         $news = $this->getNewsById($news_id);
-        
         if (!$news) {
-            die('Bài báo không tồn tại');
+            $_SESSION['error'] = 'Tin tức không tồn tại!';
+            header('Location: index.php');
+            exit;
         }
         
-        // Lấy bình luận của bài báo
-        $this->commentModel->setNews($news_id);
-        $commentResult = $this->commentModel->getCommentsByNews();
+        // TĂNG VIEW
+        $this->incrementView($news_id);
         
-        $comments = [];
-        while ($row = $commentResult->fetch_assoc()) {
-            $comments[] = $row;
-        }
+        $GLOBALS['news'] = $news;
+        $GLOBALS['comments'] = $this->getCommentsByNewsId($news_id);
+        $GLOBALS['relatedNews'] = $this->getRelatedNews($news_id);
+        $GLOBALS['pageTitle'] = $news['New_Title'];
         
-        include_once __DIR__ . '/../Views/news/detail.php';
+        include __DIR__ . '/../../../App/Views/member/news-detail.php';
     }
     
-    /**
-     * Lấy bài báo theo ID
-     */
     private function getNewsById($news_id) {
-        try {
-            $conn = Database::getInstance()->getConnection();
-            $sql = "SELECT * FROM tbl_new WHERE New_ID = :news_id";
-            $stmt = $conn->prepare($sql);
-            $stmt->bindParam(':news_id', $news_id, PDO::PARAM_INT);
-            $stmt->execute();
-            return $stmt->fetch(PDO::FETCH_ASSOC);
-        } catch (PDOException $e) {
-            error_log($e->getMessage());
-            return null;
-        }
+        $sql = "SELECT n.*, a.Username, a.Account_img 
+                FROM tbl_new n 
+                LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID 
+                WHERE n.New_ID = ? AND n.New_Status = 'Publish'";
+        $stmt = $this->mysqli->prepare($sql);
+        $stmt->bind_param("i", $news_id);
+        $stmt->execute();
+        return $stmt->get_result()->fetch_assoc();
     }
     
-    /**
-     * Chuyển đổi PDO connection sang mysqli (tạm thời)
-     */
-    private function convertPdoToMysqli() {
-        $config = require __DIR__ . '/../../Config/config.php';
-        $mysqli = new mysqli(
-            $config['db']['host'],
-            $config['db']['user'],
-            $config['db']['pass'],
-            $config['db']['name']
-        );
-        
-        if ($mysqli->connect_error) {
-            die("Kết nối MySQLi thất bại: " . $mysqli->connect_error);
-        }
-        
-        return $mysqli;
+    private function getCommentsByNewsId($news_id) {
+        $sql = "SELECT c.*, a.Username, a.Account_img 
+                FROM tbl_comment c 
+                JOIN tbl_account a ON c.Account_ID = a.Account_ID 
+                WHERE c.New_ID = ? 
+                ORDER BY c.Comment_Date DESC 
+                LIMIT 10";
+        $stmt = $this->mysqli->prepare($sql);
+        $stmt->bind_param("i", $news_id);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+    
+    private function getRelatedNews($excludeId, $limit = 4) {
+        $sql = "SELECT n.New_ID, n.New_Title, n.New_PublishDate, a.Username
+                FROM tbl_new n 
+                LEFT JOIN tbl_account a ON n.Account_ID = a.Account_ID
+                WHERE n.New_ID != ? AND n.New_Status = 'Publish' 
+                ORDER BY n.New_PublishDate DESC 
+                LIMIT ?";
+        $stmt = $this->mysqli->prepare($sql);
+        $stmt->bind_param("ii", $excludeId, $limit);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        return $result->fetch_all(MYSQLI_ASSOC);
+    }
+    
+    private function incrementView($news_id) {
+        $sql = "UPDATE tbl_new SET New_View = New_View + 1 WHERE New_ID = ?";
+        $stmt = $this->mysqli->prepare($sql);
+        $stmt->bind_param("i", $news_id);
+        $stmt->execute();
     }
 }
+?>
