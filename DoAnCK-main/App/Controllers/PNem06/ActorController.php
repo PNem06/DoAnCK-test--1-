@@ -1,6 +1,5 @@
 <?php
-require_once __DIR__ . '/../Models/PNem06/Actor.php';
-require_once __DIR__ . '/../../Config/database.php';
+require_once __DIR__ . '/../../Models/PNem06/Actor.php';
 
 class ActorController {
     private $actorModel;
@@ -18,11 +17,12 @@ class ActorController {
         $totalPages = ceil($totalActors / $limit);
         
         $GLOBALS['actors'] = $actors;
+        $GLOBALS['actorModel'] = $this->actorModel;
         $GLOBALS['totalPages'] = $totalPages;
         $GLOBALS['currentPage'] = $page;
         $GLOBALS['pageTitle'] = 'Danh sách diễn viên';
         
-        include __DIR__ . '/../Views/member/actor/list.php';
+        include __DIR__ . '/../../Views/member/actor/list.php';
     }
     
     public function showProfile($actor_id) {
@@ -40,7 +40,7 @@ class ActorController {
         $GLOBALS['movies'] = $movies;
         $GLOBALS['pageTitle'] = $actor->Actor_Name;
         
-        include __DIR__ . '/../Views/member/actor/profile.php';
+        include __DIR__ . '/../../Views/member/actor/profile.php';
     }
     
     private function getActorById($actor_id) {

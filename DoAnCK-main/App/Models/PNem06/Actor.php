@@ -1,5 +1,6 @@
 <?php
-require_once  'Config/database.php';
+require_once __DIR__ . '/../../../Config/config.php';
+require_once __DIR__ . '/../../../Config/database.php';
 
 class Actor {
     private $conn;
@@ -29,7 +30,6 @@ class Actor {
         return $this->info;
     }
     
-    // SP: Lấy diễn viên theo Movie + xử lý many-many 
     public function getActorsByMovie($movie_id){
         try {
             if (!isset($movie_id) || !is_numeric($movie_id)) {
@@ -43,7 +43,6 @@ class Actor {
             $data = $stmt->fetchAll(PDO::FETCH_OBJ);
             $stmt->closeCursor();
             
-            // XỬ LÝ MANY-MANY (group dữ liệu)
             $result = [];
             foreach ($data as $row) {
                 $actorId = $row->Actor_ID;
@@ -67,7 +66,6 @@ class Actor {
         }
     }
     
-    // SP: Top diễn viên theo giải thưởng
     public function getTopActorsByAwards(){
         try {
             $sql = "CALL sp_TopActorsByAwards()";
@@ -82,9 +80,6 @@ class Actor {
         }
     }
     
-    /**
-     * Lấy danh sách diễn viên phân trang - MỚI THÊM
-     */
     public function getActorsPaginated($offset, $limit) {
         try {
             $sql = "SELECT * FROM tbl_actor ORDER BY Actor_Name ASC LIMIT :limit OFFSET :offset";
@@ -99,9 +94,6 @@ class Actor {
         }
     }
     
-    /**
-     * Đếm tổng số diễn viên - MỚI THÊM
-     */
     public function getTotalActors() {
         try {
             $sql = "SELECT COUNT(*) as total FROM tbl_actor";
@@ -115,9 +107,6 @@ class Actor {
         }
     }
     
-    /**
-     * Lấy phim theo Actor_ID - MỚI THÊM
-     */
     public function getMoviesByActor($actor_id) {
         try {
             $sql = "SELECT m.* FROM tbl_movie m 
@@ -131,6 +120,23 @@ class Actor {
         } catch (PDOException $e) {
             error_log("Actor getMoviesByActor: " . $e->getMessage());
             return [];
+        }
+    }
+    
+    /**
+     * ✅ METHOD MỚI - ĐẾM SỐ PHIM CỦA DIỄN VIÊN
+     */
+    public function getMovieCount($actor_id) {
+        try {
+            $sql = "SELECT COUNT(*) as count FROM tbl_actor_movie WHERE Actor_ID = :actor_id";
+            $stmt = $this->conn->prepare($sql);
+            $stmt->bindParam(':actor_id', $actor_id, PDO::PARAM_INT);
+            $stmt->execute();
+            $result = $stmt->fetch(PDO::FETCH_OBJ);
+            return $result->count ?? 0;
+        } catch (PDOException $e) {
+            error_log("Actor getMovieCount: " . $e->getMessage());
+            return 0;
         }
     }
 }

@@ -15,7 +15,7 @@
                 <div class="card-img-top position-relative overflow-hidden" style="height: 300px;">
                     <img src="uploads/actors/<?= $actor->Actor_Img ?? 'default-avatar.png' ?>" 
                          class="card-img-top w-100 h-100 object-fit-cover" 
-                         alt="<?= htmlspecialchars($actor->Actor_Name) ?>"
+                         alt="<?= htmlspecialchars($actor->Actor_Name ?? 'Diễn viên') ?>"
                          onerror="this.src='https://via.placeholder.com/300x300/764ba2/ffffff?text=Diễn+viên'">
                     <div class="position-absolute bottom-0 start-0 bg-primary bg-opacity-90 text-white p-2">
                         <i class="fas fa-star me-1"></i><?= $actor->Actor_Rating ?? 'N/A' ?>
@@ -25,18 +25,15 @@
                     <h5 class="card-title">
                         <a href="index.php?controller=actor&action=showProfile&id=<?= $actor->Actor_ID ?>" 
                            class="text-decoration-none fw-bold text-dark">
-                            <?= htmlspecialchars($actor->Actor_Name) ?>
+                            <?= htmlspecialchars($actor->Actor_Name ?? 'N/A') ?>
                         </a>
                     </h5>
                     <p class="card-text text-muted flex-grow-1">
-                        <?= htmlspecialchars($actor->Actor_BirthDate ?? 'N/A') ?> 
-                        <?php if ($actor->Actor_Nationality): ?>
-                        | <i class="fas fa-globe me-1"></i><?= htmlspecialchars($actor->Actor_Nationality) ?>
-                        <?php endif; ?>
+                        <?= substr(htmlspecialchars($actor->Actor_Info ?? ''), 0, 100) ?>...
                     </p>
                     <p class="text-success fw-bold mb-2">
                         <i class="fas fa-film me-1"></i>
-                        <?= $this->actorModel->getMovieCount($actor->Actor_ID) ?? 0 ?> phim
+                        <?= $GLOBALS['actorModel']->getMovieCount($actor->Actor_ID) ?? 0 ?> phim
                     </p>
                     <a href="index.php?controller=actor&action=showProfile&id=<?= $actor->Actor_ID ?>" 
                        class="btn btn-primary w-100 mt-auto">
@@ -56,7 +53,11 @@
     <?php endif; ?>
 </div>
 
-<!-- Phân trang -->
+<!-- Phân trang - FIX UNDEFINED VARIABLES -->
+<?php 
+$currentPage = $GLOBALS['currentPage'] ?? 1;
+$totalPages = $GLOBALS['totalPages'] ?? 1;
+?>
 <?php if ($totalPages > 1): ?>
 <div class="row mt-5">
     <div class="col-12">
