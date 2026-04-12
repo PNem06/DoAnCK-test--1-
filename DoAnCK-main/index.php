@@ -46,6 +46,16 @@ try {
                 $ctrl->index();
             }
             break;
+        // Thêm vào switch case trong index.php (sau case 'actor')
+    case 'movie':
+        require_once 'App/Controllers/birb109/MovieController.php';  // ✅ Giữ nguyên
+        $ctrl = new MovieController();
+        if ($action === 'showDetail' && $id) {
+            $ctrl->showDetail($id);
+        } else {
+            $ctrl->index($page);
+        }
+        break;
             
         default:
             require_once 'App/Controllers/PNem06/HomeController.php';
